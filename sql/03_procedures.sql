@@ -86,7 +86,7 @@ BEGIN
 
     INSERT dw.DimMunicipality (Zipcode, Municipality, Province, PortArea)
     SELECT z.Zipcode, z.Municipality,
-        CASE WHEN z.n BETWEEN 1000 AND 1299 THEN 'Brussels' WHEN z.n BETWEEN 1300 AND 1499 THEN 'Walloon Brabant' WHEN z.n BETWEEN 1500 AND 1999 OR z.n BETWEEN 3000 AND 3499 THEN 'Flemish Brabant'
+        CASE WHEN z.n=2070 THEN 'East Flanders' /* Zwijndrecht changed province in 2025 */ WHEN z.n BETWEEN 1000 AND 1299 THEN 'Brussels' WHEN z.n BETWEEN 1300 AND 1499 THEN 'Walloon Brabant' WHEN z.n BETWEEN 1500 AND 1999 OR z.n BETWEEN 3000 AND 3499 THEN 'Flemish Brabant'
              WHEN z.n BETWEEN 2000 AND 2999 THEN 'Antwerp' WHEN z.n BETWEEN 3500 AND 3999 THEN 'Limburg' WHEN z.n BETWEEN 4000 AND 4999 THEN 'Liège' WHEN z.n BETWEEN 5000 AND 5999 THEN 'Namur'
              WHEN z.n BETWEEN 6000 AND 6599 OR z.n BETWEEN 7000 AND 7999 THEN 'Hainaut' WHEN z.n BETWEEN 6600 AND 6999 THEN 'Luxembourg' WHEN z.n BETWEEN 8000 AND 8999 THEN 'West Flanders' WHEN z.n BETWEEN 9000 AND 9999 THEN 'East Flanders' ELSE 'Unknown' END,
         CASE WHEN z.n BETWEEN 2000 AND 2070 OR z.n IN (2100,2140,2150,2170,2180,2600,2610,2660,9120,9130,9150) THEN 'Antwerp'
@@ -95,6 +95,7 @@ BEGIN
             (SELECT Zipcode, FIRST_VALUE(Municipality) OVER (PARTITION BY Zipcode ORDER BY c DESC, Municipality) AS m FROM (SELECT Zipcode, Municipality, COUNT(*) AS c FROM #now GROUP BY Zipcode, Municipality) g) f GROUP BY Zipcode) z
     WHERE NOT EXISTS (SELECT 1 FROM dw.DimMunicipality d WHERE d.Zipcode=z.Zipcode);
     UPDATE dw.DimMunicipality SET Municipality=N'Unknown or abroad' WHERE Zipcode='0000';
+    UPDATE m SET Latitude=p.Latitude, Longitude=p.Longitude FROM dw.DimMunicipality m JOIN dw.PostcodeLocation p ON p.Zipcode=m.Zipcode WHERE m.Latitude IS NULL;
 
     -- SCD type 2: MERGE closes the old version and adds new companies; the changed ones get their new version right after
     CREATE TABLE #act (Act nvarchar(10), EnterpriseNumber char(12), OldSector int, OldMuni int);

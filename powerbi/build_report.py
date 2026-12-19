@@ -9,14 +9,14 @@ q = lambda s: s if s.isalnum() else f"'{s}'"
 T = {
  "Date": ("Date", {"DateKey": "int64", "Date": "dateTime", "Year": "int64", "Quarter": "int64", "Month": "int64", "MonthName": "string", "YearMonth": "string"}, ["DateKey", "Month"]),
  "Sector": ("Sector", {"SectorKey": "int64", "NaceCode": "string", "Sector": "string", "Division": "string"}, ["SectorKey"]),
- "Municipality": ("Municipality", {"MunicipalityKey": "int64", "Zipcode": "string", "Municipality": "string", "Province": "string", "PortArea": "string"}, ["MunicipalityKey"]),
+ "Municipality": ("Municipality", {"MunicipalityKey": "int64", "Zipcode": "string", "Municipality": "string", "Place": "string", "Province": "string", "PortArea": "string", "Latitude": "double", "Longitude": "double"}, ["MunicipalityKey"]),
  "Company": ("Company", {"CompanyKey": "int64", "EnterpriseNumber": "string", "CompanyName": "string", "JuridicalForm": "string", "StartDate": "dateTime", "SectorKey": "int64", "MunicipalityKey": "int64", "ValidFrom": "dateTime", "ValidTo": "dateTime", "IsCurrent": "boolean"}, ["CompanyKey", "SectorKey", "MunicipalityKey"]),
  "Event": ("Event", {"DateKey": "int64", "SectorKey": "int64", "MunicipalityKey": "int64", "EventType": "string", "IsSoleTrader": "boolean", "Companies": "int64"}, ["DateKey", "SectorKey", "MunicipalityKey", "Companies"]),
  "DailyCount": ("DailyCount", {"DateKey": "int64", "SectorKey": "int64", "MunicipalityKey": "int64", "IsSoleTrader": "boolean", "ActiveCompanies": "int64"}, ["DateKey", "SectorKey", "MunicipalityKey", "ActiveCompanies"]),
  "Quality": ("Quality", {"SnapshotDate": "dateTime", "CheckName": "string", "Severity": "string", "RowsFailed": "int64", "RowsChecked": "int64"}, []),
  "LoadHistory": ("LoadHistory", {"ExtractNumber": "int64", "ExtractType": "string", "SnapshotDate": "dateTime", "Status": "string", "RowsStaged": "int64", "CompaniesNew": "int64", "CompaniesChanged": "int64", "CompaniesStopped": "int64", "Seconds": "int64"}, []),
 }
-M = [("Active companies", "CALCULATE(SUM(DailyCount[ActiveCompanies]), LASTNONBLANK('Date'[Date], CALCULATE(SUM(DailyCount[ActiveCompanies]))))", "#,0"),
+M = [("Active companies", "VAR LastDay = CALCULATE(MAX(DailyCount[DateKey]), REMOVEFILTERS(Sector), REMOVEFILTERS(Municipality)) RETURN CALCULATE(SUM(DailyCount[ActiveCompanies]), DailyCount[DateKey] = LastDay)", "#,0"),
      ("Started since 2015", "CALCULATE(SUM(Event[Companies]), Event[EventType] = \"Started\")", "#,0"),
      ("Stopped", "CALCULATE(SUM(Event[Companies]), Event[EventType] = \"Stopped\") + 0", "#,0"),
      ("Events", "SUM(Event[Companies])", "#,0"),
@@ -71,12 +71,25 @@ def where(t, c, vals, name): # fixed filter: column in values
 years = [f"{y}L" for y in range(2015, 2027)]
 def cards(xs): return [visual("card", (40 + i * 310, 100, 290, 110), None, {"Values": [mea(m)]}) for i, m in enumerate(xs)]
 bar = lambda box, h, cat, m="Active companies": visual("clusteredBarChart", box, h, {"Category": [cat], "Y": [mea(m)]}, (mea(m), "Descending"))
+def avg(c): return {"field": {"Aggregation": {"Expression": col("Municipality", c)["field"], "Function": 1}}, "queryRef": f"Average(Municipality.{c})", "nativeQueryRef": c}
+# Map without an online service: a scatter chart of longitude and latitude on top of a picture with exactly the same borders (map_background.py)
+AREA = {"Antwerp": "#1F5FBF", "Ghent": "#0B7F3A", "Other": "#8A8A8A"}
+def bubble_map(box, heading):
+    hide = lambda a, b: [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit(f"{a}D"), "end": lit(f"{b}D"), "gridlineShow": lit("false")}}]
+    pic = {"image": {"name": lit("'belgium.png'"), "url": {"expr": {"ResourcePackageItem": {"PackageName": "RegisteredResources", "PackageType": 1, "ItemName": "belgium.png"}}}, "scaling": lit("'Fit'")}}
+    o = {"categoryAxis": hide(2.45, 6.5), "valueAxis": hide(49.45, 51.56), "plotArea": [{"properties": {"image": pic, "transparency": lit("0D")}}], "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "showTitle": lit("false")}}],
+         "bubbles": [{"properties": {"bubbleSize": lit("-21L"), "markerRangeType": lit("'magnitude'")}}], "fillPoint": [{"properties": {"show": lit("true")}}], "markers": [{"properties": {"bubbleSize": lit("-21L"), "transparency": lit("35D"), "borderShow": lit("false")}}],
+         "dataPoint": [{"properties": {"fill": {"solid": {"color": lit(f"'{c}'")}}}, "selector": {"data": [{"scopeId": {"Comparison": {"ComparisonKind": 0, "Left": col("Municipality", "PortArea")["field"], "Right": {"Literal": {"Value": f"'{a}'"}}}}}]}} for a, c in AREA.items()]}
+    return visual("scatterChart", box, heading, {"Category": [col("Municipality", "Place")], "Series": [col("Municipality", "PortArea")], "X": [avg("Longitude")], "Y": [avg("Latitude")], "Size": [mea("Active companies")]}, None, None, o)
 tbl = lambda box, h, fields, sort=None, filt=None: visual("tableEx", box, h, {"Values": fields}, sort, filt)
 NOTE = "KBO open data lists active companies only, so older years leave out companies that have stopped since."
 PAGES = [
  ("overview", "Overview", None, [text((40, 20, 1200, 50), "Transport and logistics companies in Belgium"), *cards(["Active companies", "Share near the ports", "Started since 2015", "Stopped"]),
    visual("clusteredColumnChart", (40, 230, 600, 400), "Companies started per year (still active today)", {"Category": [col("Date", "Year")], "Y": [mea("Started since 2015")]}, (col("Date", "Year"), "Ascending"), [where("Date", "Year", years, "y1")]),
    bar((660, 230, 580, 190), "Active companies by type", col("Sector", "Division")), bar((660, 440, 580, 190), "Active companies by port area", col("Municipality", "PortArea")), text((40, 645, 1200, 40), NOTE, "10pt", False, "#555555")]),
+ ("map", "Map", None, [text((40, 20, 1200, 50), "Where the logistics companies are"), bubble_map((40, 80, 780, 600), "Active companies per postcode"),
+   visual("slicer", (850, 80, 390, 190), "Type of company", {"Values": [col("Sector", "Division")]}), tbl((850, 285, 390, 365), "Largest places", [col("Municipality", "Place"), mea("Active companies")], (mea("Active companies"), "Descending"), [where("Municipality", "Province", [f"'{x}'" for x in ("Antwerp", "Brussels", "East Flanders", "Flemish Brabant", "Hainaut", "Liège", "Limburg", "Luxembourg", "Namur", "Walloon Brabant", "West Flanders")], "p1")]),
+   text((850, 655, 390, 50), "Companies without a Belgian address are not on the map. Borders: NGI. Coordinates: GeoNames.", "9pt", False, "#555555")]),
  ("ghent", "Ghent", [where("Municipality", "PortArea", ["'Ghent'"], "g1")], [text((40, 20, 1200, 50), "Ghent and its port"), *cards(["Active companies", "Started since 2015", "Stopped"]),
    bar((40, 230, 590, 260), "Active companies by sector", col("Sector", "Sector")), visual("clusteredColumnChart", (650, 230, 590, 260), "Companies started per year (still active today)", {"Category": [col("Date", "Year")], "Y": [mea("Started since 2015")]}, (col("Date", "Year"), "Ascending")),
    tbl((40, 505, 1200, 185), "Newest companies (legal entities only)", [col("Company", c) for c in ("CompanyName", "JuridicalForm", "StartDate")] + [col("Municipality", "Municipality"), col("Sector", "Sector")], (col("Company", "StartDate"), "Descending"), [where("Company", "IsCurrent", ["true"], "c1")])]),
@@ -87,7 +100,7 @@ PAGES = [
 put(ROOT / f"{NAME}.pbip", {"$schema": f"{BASE}/pbip/pbipProperties/1.0.0/schema.json", "version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}], "settings": {"enableAutoRecovery": True}})
 put(RP / "definition.pbir", {"$schema": f"{BASE}/item/report/definitionProperties/2.0.0/schema.json", "version": "4.0", "datasetReference": {"byPath": {"path": f"../{NAME}.SemanticModel"}}})
 put(RP / "definition/version.json", {"$schema": f"{BASE}/item/report/definition/versionMetadata/1.0.0/schema.json", "version": "2.0.0"})
-put(RP / "definition/report.json", {"$schema": f"{BASE}/item/report/definition/report/2.0.0/schema.json", "themeCollection": {}})
+put(RP / "definition/report.json", {"$schema": f"{BASE}/item/report/definition/report/2.0.0/schema.json", "themeCollection": {}, "resourcePackages": [{"name": "RegisteredResources", "type": "RegisteredResources", "items": [{"name": "belgium.png", "path": "belgium.png", "type": "Image"}]}]})
 put(RP / "definition/pages/pages.json", {"$schema": f"{BASE}/item/report/definition/pagesMetadata/1.0.0/schema.json", "pageOrder": [p[0] for p in PAGES], "activePageName": "overview"})
 for pid, name, filt, vis in PAGES:
     put(RP / f"definition/pages/{pid}/page.json", {"$schema": f"{BASE}/item/report/definition/page/2.0.0/schema.json", "name": pid, "displayName": name, "displayOption": "FitToPage", "height": 720, "width": 1280, **({"filterConfig": {"filters": filt}} if filt else {})})

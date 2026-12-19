@@ -21,6 +21,12 @@ table Municipality
 		summarizeBy: none
 		sourceColumn: Municipality
 
+	column Place
+		dataType: string
+		lineageTag: a8bcb9b7-67e7-52ca-8370-e728e7b1d838
+		summarizeBy: none
+		sourceColumn: Place
+
 	column Province
 		dataType: string
 		lineageTag: c057d1a7-6f54-5952-b107-53fd2305839d
@@ -32,6 +38,18 @@ table Municipality
 		lineageTag: 2bca6321-2f56-5000-8887-3c2890406fb7
 		summarizeBy: none
 		sourceColumn: PortArea
+
+	column Latitude
+		dataType: double
+		lineageTag: a86348a2-c087-5c20-bf67-992c0ae8d18d
+		summarizeBy: none
+		sourceColumn: Latitude
+
+	column Longitude
+		dataType: double
+		lineageTag: 9ed76ebc-502b-5ddb-a908-a10e0d02d41b
+		summarizeBy: none
+		sourceColumn: Longitude
 
 	partition Municipality = m
 		mode: import

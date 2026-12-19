@@ -7,12 +7,22 @@
 main{max-width:960px;margin:auto;padding:48px 20px 80px}h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:0 0 12px}h2{font-size:25px;margin:56px 0 8px}p{max-width:68ch;margin:8px 0}
 .soft{color:var(--soft)}a{color:var(--green)}img{display:block;max-width:100%;height:auto;border:1px solid var(--line);margin:18px 0 6px}figure{margin:0}figcaption{color:var(--soft);font-size:15px}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20px;border-block:1px solid var(--line);padding:22px 0;margin:32px 0}dt{color:var(--soft);font-size:15px}dd{margin:0;font-size:27px;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:18px 0 4px}select{font:inherit;padding:6px 10px;border:1px solid #767676;background:#fff;color:inherit;max-width:100%}
+.key{display:inline-flex;align-items:center;gap:7px;font-size:15px}.key i{width:12px;height:12px;border-radius:50%}
+#map{position:relative}#map svg{display:block;width:100%;height:auto}#tip{position:absolute;pointer-events:none;background:#161616;color:#fff;font-size:15px;line-height:1.4;padding:7px 11px;max-width:230px;visibility:hidden}
+table{border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:5px 28px 5px 0;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}summary{cursor:pointer;color:var(--green);margin-top:10px}
 </style></head><body><main>
 <h1>KBO Logistics Insights</h1>
 <p>Which logistics companies start, stop and move in Belgium, and how many are near the ports of Antwerp and Ghent? This project answers that with the daily files of the public company register.</p>
 <p class="soft">A personal project by Daria Matviichuk, with SSIS, SQL Server, T-SQL and Power BI.</p>
 <dl><div><dt>Companies followed</dt><dd>29,054</dd></div><div><dt>Daily update</dt><dd>10 seconds</dd></div><div><dt>Near the two ports</dt><dd>13.1%</dd></div><div><dt>Differences with KBO's own full file</dt><dd>0</dd></div></dl>
 <figure><img src="img/report-overview.png" alt="Power BI overview page: 29,054 active companies, companies started per year, and counts by type and port area"><figcaption>Figures of 18 December 2026. KBO open data lists active companies only, so older years leave out companies that have stopped since.</figcaption></figure>
+<h2>Where the companies are</h2><p>Each dot is a postcode, and a bigger dot means more companies. Choose water transport to see how many of those companies are around Antwerp.</p>
+<div class="tools"><label>Type of company <select id="type"><option value="-1">All types</option></select></label>
+<span class="key"><i style="background:#1F5FBF"></i>Antwerp port area</span><span class="key"><i style="background:#0B7F3A"></i>Ghent port area</span><span class="key"><i style="background:#8A8A8A"></i>Rest of Belgium</span></div>
+<div id="map"><svg viewBox="0 0 800 655" role="img" aria-label="Map of Belgium with the number of logistics companies per postcode. The table below lists the largest places."></svg><div id="tip"></div></div>
+<p class="soft" id="count" aria-live="polite"></p>
+<details><summary>Ten largest places as a table</summary><table><thead><tr><th>Place</th><th>Companies</th></tr></thead><tbody id="top"></tbody></table></details>
 <h2>Ghent and its port</h2><p>The Ghent area has 967 logistics companies. A user with the Ghent role sees only these, also in the totals.</p>
 <img src="img/report-ghent.png" alt="Power BI page for Ghent: 967 active companies by sector and by start year">
 <h2>What changed, day by day</h2><p>Every daily file is compared with the day before. The old version of a company is kept, so the history stays complete.</p>
@@ -22,5 +32,26 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20p
 <img src="img/ssis-dataflow.png" alt="SSIS data flow: CSV file, filter on current activity codes, staging table, and a path for rejected rows">
 <h2>Is it right?</h2><p>Eight checks run after every load. The strongest test: after 19 daily updates, I loaded KBO's own full file on top. It gave 0 new, 0 changed and 0 stopped companies.</p>
 <h2>Privacy</h2><p>Sole traders often use their own name as company name. Their names and addresses are never stored outside the staging tables. They only count in the totals.</p>
-<p class="soft">Source: KBO/BCE open data, FPS Economy, Belgium.</p>
-</main></body></html>
+<p class="soft">Sources: companies from KBO/BCE open data, FPS Economy, Belgium. Borders from the National Geographic Institute (NGI), via Opendatasoft. Postcode coordinates from <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0, with a few Antwerp districts placed by hand.</p>
+</main><script src="map-data.js"></script><script>
+const svg=document.querySelector('#map svg'),tip=document.getElementById('tip'),sel=document.getElementById('type'),fill=['#1F5FBF','#0B7F3A','#8A8A8A'],NS='http://www.w3.org/2000/svg',nf=n=>n.toLocaleString('en-GB');
+let shown=[],type=-1;
+const make=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
+const land=make('g',{fill:'#EEF1EF',stroke:'#B4BDB7','stroke-width':1.3},svg),dots=make('g',{},svg),ring=make('circle',{fill:'none',stroke:'#161616','stroke-width':2,visibility:'hidden'},svg);
+BORDERS.forEach(d=>make('path',{d},land));TYPES.forEach((t,i)=>sel.add(new Option(t,i)));
+const count=p=>type<0?p[4]+p[5]+p[6]+p[7]:p[4+type];
+function hide(){tip.style.visibility='hidden';ring.setAttribute('visibility','hidden')}
+function draw(){hide();dots.replaceChildren();
+ shown=PLACES.map(p=>({p,n:count(p)})).filter(o=>o.n).sort((a,b)=>b.n-a.n);
+ for(const o of shown){o.r=Math.max(1.4,.8*Math.sqrt(o.n));make('circle',{cx:o.p[2],cy:o.p[3],r:o.r,fill:fill[o.p[1]],'fill-opacity':.65,stroke:'#fff','stroke-width':.6},dots)}
+ document.getElementById('count').textContent=nf(shown.reduce((s,o)=>s+o.n,0))+' companies in '+nf(shown.length)+' postcodes. Companies without a Belgian address are not on the map.';
+ document.getElementById('top').replaceChildren(...shown.slice(0,10).map(o=>{const r=document.createElement('tr');r.insertCell().textContent=o.p[0];r.insertCell().textContent=nf(o.n);return r}))}
+function show(e){const b=svg.getBoundingClientRect(),k=800/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;let best,d=16*k;
+ for(const o of shown){const q=Math.max(0,Math.hypot(o.p[2]-x,o.p[3]-y)-o.r*.5);if(q<d){d=q;best=o}}
+ if(!best)return hide();
+ ring.setAttribute('cx',best.p[2]);ring.setAttribute('cy',best.p[3]);ring.setAttribute('r',best.r+2);ring.setAttribute('visibility','visible');
+ tip.textContent=best.p[0]+': '+nf(best.n)+(best.n===1?' company':' companies');
+ const tx=best.p[2]/k,ty=best.p[3]/k;tip.style.left=Math.max(0,Math.min(tx-tip.offsetWidth/2,b.width-tip.offsetWidth))+'px';tip.style.top=(ty-tip.offsetHeight-best.r/k-10<0?ty+best.r/k+10:ty-tip.offsetHeight-best.r/k-10)+'px';tip.style.visibility='visible'}
+svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+sel.addEventListener('change',()=>{type=+sel.value;draw()});draw();
+</script></body></html>

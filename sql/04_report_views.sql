@@ -5,7 +5,7 @@ CREATE OR ALTER VIEW rpt.[Date] AS SELECT DateKey, [Date], [Year], [Quarter], [M
 GO
 CREATE OR ALTER VIEW rpt.Sector AS SELECT SectorKey, NaceCode, SectorNL AS Sector, DivisionEN AS Division FROM dw.DimSector;
 GO
-CREATE OR ALTER VIEW rpt.Municipality AS SELECT MunicipalityKey, Zipcode, Municipality, Province, PortArea FROM dw.DimMunicipality;
+CREATE OR ALTER VIEW rpt.Municipality AS SELECT MunicipalityKey, Zipcode, Municipality, CONCAT(Zipcode, ' ', Municipality) AS Place, Province, PortArea, CAST(Latitude AS float) AS Latitude, CAST(Longitude AS float) AS Longitude FROM dw.DimMunicipality;
 GO
 CREATE OR ALTER VIEW rpt.Company AS SELECT CompanyKey, EnterpriseNumber, CompanyName, JuridicalForm, StartDate, SectorKey, MunicipalityKey, ValidFrom, NULLIF(ValidTo,'9999-12-31') AS ValidTo, IsCurrent FROM dw.DimCompany WHERE IsSoleTrader=0;
 GO

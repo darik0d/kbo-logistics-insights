@@ -1,7 +1,7 @@
 table DailyCount
 	lineageTag: 15b7501a-1845-5e0c-b086-6b3afac9e0db
 
-	measure 'Active companies' = CALCULATE(SUM(DailyCount[ActiveCompanies]), LASTNONBLANK('Date'[Date], CALCULATE(SUM(DailyCount[ActiveCompanies]))))
+	measure 'Active companies' = VAR LastDay = CALCULATE(MAX(DailyCount[DateKey]), REMOVEFILTERS(Sector), REMOVEFILTERS(Municipality)) RETURN CALCULATE(SUM(DailyCount[ActiveCompanies]), DailyCount[DateKey] = LastDay)
 		formatString: #,0
 		lineageTag: 0c8fd421-1190-5a59-aae8-adbcebf757be
 
