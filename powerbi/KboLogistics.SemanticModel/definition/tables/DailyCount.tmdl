@@ -21,6 +21,22 @@ table DailyCount
 		formatString: 0.0%
 		lineageTag: 68a6ec3f-d03f-54b6-8f0d-f2e598bd619d
 
+	measure 'Truck trips per day' = SUM(Traffic[TruckTrips])
+		formatString: #,0
+		lineageTag: 69b7c78a-933b-5ae7-a72d-d689f1b8ac94
+
+	measure 'Business locations' = SUM(Traffic[Locations])
+		formatString: #,0
+		lineageTag: 73b81309-2984-5573-9ad9-dd88a71c32cd
+
+	measure 'Extra trips per day' = CALCULATE([Truck trips per day], KEEPFILTERS(Traffic[SectorGroup] = "Warehouses")) * SELECTEDVALUE(Growth[Extra warehouses], 0) / 100 + 0
+		formatString: #,0
+		lineageTag: 85cb7b98-4a9f-51d6-887f-406468db6343
+
+	measure 'Trips after growth' = [Truck trips per day] + [Extra trips per day]
+		formatString: #,0
+		lineageTag: 05117e7d-72a9-5b6d-ab1e-d9f9fb84800e
+
 	column DateKey
 		dataType: int64
 		isHidden

@@ -1,0 +1,31 @@
+table TrafficCheck
+	lineageTag: c4ef5ba4-a916-53cd-a773-dd2674a0d22b
+
+	column Province
+		dataType: string
+		lineageTag: 35a6370c-b7f9-5eff-8fa7-208b5ca6f3da
+		summarizeBy: none
+		sourceColumn: Province
+
+	column Estimate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 79a4b368-129e-55bf-8f83-e0582a3e2265
+		summarizeBy: none
+		sourceColumn: Estimate
+
+	column Measured
+		dataType: double
+		formatString: 0.0%
+		lineageTag: e5373235-946f-5384-94f0-9be7501858ef
+		summarizeBy: none
+		sourceColumn: Measured
+
+	partition TrafficCheck = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="TrafficCheck"]}[Data]
+				in
+				    Data

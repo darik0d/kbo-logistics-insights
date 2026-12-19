@@ -130,6 +130,7 @@ BEGIN
     SELECT @new=SUM(IIF(Act='New',1,0)), @chg=SUM(IIF(Act='Changed',1,0)), @stop=SUM(IIF(Act='Gone',1,0)) FROM #act;
     UPDATE etl.LoadLog SET CompaniesNew=ISNULL(@new,0), CompaniesChanged=ISNULL(@chg,0), CompaniesStopped=ISNULL(@stop,0) WHERE LoadId=@LoadId;
     COMMIT;
+    IF OBJECT_ID('etl.BuildTraffic') IS NOT NULL EXEC etl.BuildTraffic;
 END
 GO
 CREATE OR ALTER PROCEDURE etl.RunQualityChecks @LoadId int AS

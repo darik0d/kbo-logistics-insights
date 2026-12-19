@@ -1,0 +1,135 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "check03",
+  "position": {
+    "x": 690,
+    "y": 140,
+    "z": 0,
+    "width": 550,
+    "height": 550,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "TripRate"
+                    }
+                  },
+                  "Property": "SectorGroup"
+                }
+              },
+              "queryRef": "TripRate.SectorGroup",
+              "nativeQueryRef": "SectorGroup",
+              "displayName": "Type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "TripRate"
+                    }
+                  },
+                  "Property": "SurveyName"
+                }
+              },
+              "queryRef": "TripRate.SurveyName",
+              "nativeQueryRef": "SurveyName",
+              "displayName": "Sector in the survey"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "TripRate"
+                    }
+                  },
+                  "Property": "TrucksPerDay"
+                }
+              },
+              "queryRef": "TripRate.TrucksPerDay",
+              "nativeQueryRef": "TrucksPerDay",
+              "displayName": "Trucks per day"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "TripRate"
+                  }
+                },
+                "Property": "TrucksPerDay"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "objects": {},
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Trucks per company per day, from a survey of 1,529 companies'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#161616'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

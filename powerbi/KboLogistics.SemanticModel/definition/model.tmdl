@@ -12,7 +12,11 @@ ref table Company
 ref table Event
 ref table DailyCount
 ref table Quality
+ref table Traffic
+ref table TrafficCheck
+ref table TripRate
 ref table LoadHistory
+ref table Growth
 
 ref role Ghent
 ref role Antwerp

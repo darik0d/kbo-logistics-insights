@@ -1,0 +1,40 @@
+table Traffic
+	lineageTag: eac28117-7691-551c-aab7-275eed9a2566
+
+	column MunicipalityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 11859d41-ccd0-59e5-9a57-afbff307f586
+		summarizeBy: none
+		sourceColumn: MunicipalityKey
+
+	column SectorGroup
+		dataType: string
+		lineageTag: 5778a548-afb2-5780-9ba1-edd207dc78f6
+		summarizeBy: none
+		sourceColumn: SectorGroup
+
+	column Locations
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 44692b2e-1fea-5bd6-92bc-4c428a779c69
+		summarizeBy: none
+		sourceColumn: Locations
+
+	column TruckTrips
+		dataType: double
+		isHidden
+		lineageTag: 078ce3d7-4b20-5988-b121-c12b7fe148ce
+		summarizeBy: none
+		sourceColumn: TruckTrips
+
+	partition Traffic = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Traffic"]}[Data]
+				in
+				    Data

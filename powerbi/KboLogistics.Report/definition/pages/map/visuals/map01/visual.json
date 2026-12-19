@@ -271,7 +271,7 @@
             "bubbleSize": {
               "expr": {
                 "Literal": {
-                  "Value": "-21L"
+                  "Value": "-26L"
                 }
               }
             },
@@ -304,7 +304,7 @@
             "bubbleSize": {
               "expr": {
                 "Literal": {
-                  "Value": "-21L"
+                  "Value": "-26L"
                 }
               }
             },

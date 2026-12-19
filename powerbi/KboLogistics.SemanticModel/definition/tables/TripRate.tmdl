@@ -1,0 +1,41 @@
+table TripRate
+	lineageTag: 6515f156-2542-551e-9205-402a515e9de2
+
+	column SurveyName
+		dataType: string
+		lineageTag: 7e450ac3-c6c0-5356-b0c8-b0cde999325e
+		summarizeBy: none
+		sourceColumn: SurveyName
+
+	column SectorGroup
+		dataType: string
+		lineageTag: 8ad87ca5-dc43-574d-b5dd-0ea502cf7ae4
+		summarizeBy: none
+		sourceColumn: SectorGroup
+
+	column VehiclesIn
+		dataType: double
+		lineageTag: 666617b6-0977-577d-a4e7-617b14c5e1f8
+		summarizeBy: none
+		sourceColumn: VehiclesIn
+
+	column VehiclesOut
+		dataType: double
+		lineageTag: 972f8db3-b4c3-54a0-96b2-ff0df20cbc84
+		summarizeBy: none
+		sourceColumn: VehiclesOut
+
+	column TrucksPerDay
+		dataType: double
+		lineageTag: 189b9a3a-d5d4-5cd1-9b29-ef7f280e9c8f
+		summarizeBy: none
+		sourceColumn: TrucksPerDay
+
+	partition TripRate = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="TripRate"]}[Data]
+				in
+				    Data

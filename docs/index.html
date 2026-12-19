@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KBO Logistics Insights</title><meta name="description" content="Belgian logistics companies, followed day by day with SSIS, SQL Server and Power BI.">
+<title>KBO Logistics Insights</title><meta name="description" content="Where do Belgian companies create truck traffic? An estimate per postcode with SSIS, SQL Server and Power BI.">
 <style>
 :root{--ink:#161616;--soft:#555;--line:#ddd;--green:#0B7F3A}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#fff;font:17px/1.6 "Segoe UI",system-ui,sans-serif}
@@ -13,16 +13,23 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20p
 table{border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:5px 28px 5px 0;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}summary{cursor:pointer;color:var(--green);margin-top:10px}
 </style></head><body><main>
 <h1>KBO Logistics Insights</h1>
-<p>Which logistics companies start, stop and move in Belgium, and how many are near the ports of Antwerp and Ghent? This project answers that with the daily files of the public company register.</p>
+<p>Where do companies create truck traffic in Belgium, and what changes if more warehouses come? This project estimates it per postcode, from the public company register. A city or port can use it to see where to look first.</p>
 <p class="soft">A personal project by Daria Matviichuk, with SSIS, SQL Server, T-SQL and Power BI.</p>
-<dl><div><dt>Companies followed</dt><dd>29,054</dd></div><div><dt>Daily update</dt><dd>10 seconds</dd></div><div><dt>Near the two ports</dt><dd>13.1%</dd></div><div><dt>Differences with KBO's own full file</dt><dd>0</dd></div></dl>
-<figure><img src="img/report-overview.png" alt="Power BI overview page: 29,054 active companies, companies started per year, and counts by type and port area"><figcaption>Figures of 18 December 2026. KBO open data lists active companies only, so older years leave out companies that have stopped since.</figcaption></figure>
-<h2>Where the companies are</h2><p>Each dot is a postcode, and a bigger dot means more companies. Choose water transport to see how many of those companies are around Antwerp.</p>
-<div class="tools"><label>Type of company <select id="type"><option value="-1">All types</option></select></label>
+<dl><div><dt>Business locations used</dt><dd>181,577</dd></div><div><dt>Truck trips per working day</dt><dd>150,000</dd></div><div><dt>Estimate for Ghent and its port</dt><dd>4,700</dd></div><div><dt>Daily update</dt><dd>About 20 seconds</dd></div></dl>
+<h2>The map</h2><p>Each dot is a postcode, and a bigger dot means more truck trips. Point at a dot or tap it to see the number.</p>
+<div class="tools"><label>Show <select id="type"></select></label>
 <span class="key"><i style="background:#1F5FBF"></i>Antwerp port area</span><span class="key"><i style="background:#0B7F3A"></i>Ghent port area</span><span class="key"><i style="background:#8A8A8A"></i>Rest of Belgium</span></div>
-<div id="map"><svg viewBox="0 0 800 655" role="img" aria-label="Map of Belgium with the number of logistics companies per postcode. The table below lists the largest places."></svg><div id="tip"></div></div>
+<div id="map"><svg viewBox="0 0 800 655" role="img" aria-label="Map of Belgium with the estimated truck trips per postcode. The table below lists the largest places."></svg><div id="tip"></div></div>
 <p class="soft" id="count" aria-live="polite"></p>
-<details><summary>Ten largest places as a table</summary><table><thead><tr><th>Place</th><th>Companies</th></tr></thead><tbody id="top"></tbody></table></details>
+<details><summary>Ten largest places as a table</summary><table><thead><tr><th>Place</th><th id="unit"></th></tr></thead><tbody id="top"></tbody></table></details>
+<h2>What if there are more warehouses?</h2><p>With 20% more warehouses in the Ghent area, the estimate goes up by 136 truck trips per working day. In Power BI you choose the area and the percentage.</p>
+<img src="img/report-traffic-ghent.png" alt="Power BI page for the Ghent area: 4,676 truck trips per day, and 136 extra with 20% more warehouses">
+<h2>How the estimate works</h2><ol><li>Take every business location in the company register, not only the head offices.</li><li>Multiply it by the average number of trucks per day for its sector. These numbers come from a survey of 1,529 companies.</li><li>Correct for size, because most registered companies have few or no employees.</li><li>Scale it, so that Belgium as a whole matches the official number of truck trips.</li></ol>
+<h2>Can you trust it?</h2><p>I compared it with the tonnes that trucks really loaded and unloaded in each province. Antwerp and East Flanders come out almost right, and the correlation over all provinces is 0.86. Brussels comes out too high, probably because many companies there only have an office.</p>
+<img src="img/report-traffic-check.png" alt="Chart comparing the estimate with measured freight per province, and the table with trucks per sector">
+<p class="soft">It shows where trucks start and arrive, not which roads they take. Shops, restaurants and farms are not included, because the survey doesn't cover them. The survey is from 2002, and trucks registered abroad are not counted.</p>
+<h2>The logistics companies behind it</h2><p>The project also follows 29,054 transport and logistics companies day by day: who starts, stops and moves.</p>
+<figure><img src="img/report-overview.png" alt="Power BI overview page: 29,054 active companies, companies started per year, and counts by type and port area"><figcaption>Figures of 18 December 2026. KBO open data lists active companies only, so older years leave out companies that have stopped since.</figcaption></figure>
 <h2>Ghent and its port</h2><p>The Ghent area has 967 logistics companies. A user with the Ghent role sees only these, also in the totals.</p>
 <img src="img/report-ghent.png" alt="Power BI page for Ghent: 967 active companies by sector and by start year">
 <h2>What changed, day by day</h2><p>Every daily file is compared with the day before. The old version of a company is kept, so the history stays complete.</p>
@@ -32,25 +39,26 @@ table{border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:5px 2
 <img src="img/ssis-dataflow.png" alt="SSIS data flow: CSV file, filter on current activity codes, staging table, and a path for rejected rows">
 <h2>Is it right?</h2><p>Eight checks run after every load. The strongest test: after 19 daily updates, I loaded KBO's own full file on top. It gave 0 new, 0 changed and 0 stopped companies.</p>
 <h2>Privacy</h2><p>Sole traders often use their own name as company name. Their names and addresses are never stored outside the staging tables. They only count in the totals.</p>
-<p class="soft">Sources: companies from KBO/BCE open data, FPS Economy, Belgium. Borders from the National Geographic Institute (NGI), via Opendatasoft. Postcode coordinates from <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0, with a few Antwerp districts placed by hand.</p>
+<p class="soft">Sources: trucks per sector from Iding and others (TNO Inro, 2002), quoted in M. van den Berg, KU Leuven, 2009. Road freight and company size from Statbel, 2025. Companies from KBO/BCE open data, FPS Economy, Belgium. Borders from the National Geographic Institute (NGI), via Opendatasoft. Postcode coordinates from <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0, with a few Antwerp districts placed by hand.</p>
 </main><script src="map-data.js"></script><script>
 const svg=document.querySelector('#map svg'),tip=document.getElementById('tip'),sel=document.getElementById('type'),fill=['#1F5FBF','#0B7F3A','#8A8A8A'],NS='http://www.w3.org/2000/svg',nf=n=>n.toLocaleString('en-GB');
 let shown=[],type=-1;
 const make=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 const land=make('g',{fill:'#EEF1EF',stroke:'#B4BDB7','stroke-width':1.3},svg),dots=make('g',{},svg),ring=make('circle',{fill:'none',stroke:'#161616','stroke-width':2,visibility:'hidden'},svg);
-BORDERS.forEach(d=>make('path',{d},land));TYPES.forEach((t,i)=>sel.add(new Option(t,i)));
-const count=p=>type<0?p[4]+p[5]+p[6]+p[7]:p[4+type];
+BORDERS.forEach(d=>make('path',{d},land));
+[['Truck trips per day','All trucks',TRIPS,0],['Number of logistics companies','All logistics companies',TYPES,10]].forEach(([l,all,t,o])=>{const g=document.createElement('optgroup');g.label=l;g.append(new Option(all,o?-2:-1),...t.map((x,i)=>new Option(x,o?i+6:i)));sel.append(g)});
+const sum=(p,a,b)=>p.slice(a,b).reduce((x,y)=>x+y,0),trips=()=>type===-1||(type>=0&&type<6),count=p=>type===-1?sum(p,4,10):type===-2?sum(p,10,14):p[4+type];
 function hide(){tip.style.visibility='hidden';ring.setAttribute('visibility','hidden')}
 function draw(){hide();dots.replaceChildren();
  shown=PLACES.map(p=>({p,n:count(p)})).filter(o=>o.n).sort((a,b)=>b.n-a.n);
- for(const o of shown){o.r=Math.max(1.4,.8*Math.sqrt(o.n));make('circle',{cx:o.p[2],cy:o.p[3],r:o.r,fill:fill[o.p[1]],'fill-opacity':.65,stroke:'#fff','stroke-width':.6},dots)}
- document.getElementById('count').textContent=nf(shown.reduce((s,o)=>s+o.n,0))+' companies in '+nf(shown.length)+' postcodes. Companies without a Belgian address are not on the map.';
+ for(const o of shown){o.r=Math.max(1.4,(trips()?.42:.8)*Math.sqrt(o.n));make('circle',{cx:o.p[2],cy:o.p[3],r:o.r,fill:fill[o.p[1]],'fill-opacity':.65,stroke:'#fff','stroke-width':.6},dots)}
+ document.getElementById('count').textContent=nf(shown.reduce((s,o)=>s+o.n,0))+(trips()?' estimated truck trips per working day in ':' companies in ')+nf(shown.length)+' postcodes.'+(trips()?'':' Companies without a Belgian address are not on the map.');document.getElementById('unit').textContent=trips()?'Truck trips per day':'Companies';
  document.getElementById('top').replaceChildren(...shown.slice(0,10).map(o=>{const r=document.createElement('tr');r.insertCell().textContent=o.p[0];r.insertCell().textContent=nf(o.n);return r}))}
 function show(e){const b=svg.getBoundingClientRect(),k=800/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;let best,d=16*k;
  for(const o of shown){const q=Math.max(0,Math.hypot(o.p[2]-x,o.p[3]-y)-o.r*.5);if(q<d){d=q;best=o}}
  if(!best)return hide();
  ring.setAttribute('cx',best.p[2]);ring.setAttribute('cy',best.p[3]);ring.setAttribute('r',best.r+2);ring.setAttribute('visibility','visible');
- tip.textContent=best.p[0]+': '+nf(best.n)+(best.n===1?' company':' companies');
+ tip.textContent=best.p[0]+': '+nf(best.n)+(trips()?(best.n===1?' truck trip per day':' truck trips per day'):best.n===1?' company':' companies');
  const tx=best.p[2]/k,ty=best.p[3]/k;tip.style.left=Math.max(0,Math.min(tx-tip.offsetWidth/2,b.width-tip.offsetWidth))+'px';tip.style.top=(ty-tip.offsetHeight-best.r/k-10<0?ty+best.r/k+10:ty-tip.offsetHeight-best.r/k-10)+'px';tip.style.visibility='visible'}
 svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
 sel.addEventListener('change',()=>{type=+sel.value;draw()});draw();
