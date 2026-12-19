@@ -1,0 +1,37 @@
+table Sector
+	lineageTag: b3fe35e9-1181-5e32-a7f9-c3d4cbfadded
+
+	column SectorKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a7580a90-b6bc-53ef-bb65-01250bf08018
+		summarizeBy: none
+		sourceColumn: SectorKey
+
+	column NaceCode
+		dataType: string
+		lineageTag: 85522820-d860-52f1-876d-ef71f101b620
+		summarizeBy: none
+		sourceColumn: NaceCode
+
+	column Sector
+		dataType: string
+		lineageTag: da427c9b-feb8-5543-b755-2c681e22fa40
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column Division
+		dataType: string
+		lineageTag: 770b27bb-0354-5dc4-accf-a5fd5290789a
+		summarizeBy: none
+		sourceColumn: Division
+
+	partition Sector = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Sector"]}[Data]
+				in
+				    Data

@@ -1,0 +1,81 @@
+table Company
+	lineageTag: ed14980d-5cb0-56f3-861e-5b78740ce1fc
+
+	column CompanyKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f9ee65c1-3c76-59c2-b30e-3ded1eab2d8f
+		summarizeBy: none
+		sourceColumn: CompanyKey
+
+	column EnterpriseNumber
+		dataType: string
+		lineageTag: 7b963fab-1690-5459-8f3c-3ae621a83deb
+		summarizeBy: none
+		sourceColumn: EnterpriseNumber
+
+	column CompanyName
+		dataType: string
+		lineageTag: a9222d1a-de39-56a7-8bd8-c9b558218800
+		summarizeBy: none
+		sourceColumn: CompanyName
+
+	column JuridicalForm
+		dataType: string
+		lineageTag: 67f02df0-6d51-53cf-9a5d-199f1196b311
+		summarizeBy: none
+		sourceColumn: JuridicalForm
+
+	column StartDate
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: a508b387-7b1b-5832-b00c-fe513f5485d7
+		summarizeBy: none
+		sourceColumn: StartDate
+
+	column SectorKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1f302dd6-90ac-510a-b42a-9a15235c0944
+		summarizeBy: none
+		sourceColumn: SectorKey
+
+	column MunicipalityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c3edd705-56ac-55eb-bd38-686206a2d411
+		summarizeBy: none
+		sourceColumn: MunicipalityKey
+
+	column ValidFrom
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: ce372ece-326e-5d40-9345-9dbe398932e1
+		summarizeBy: none
+		sourceColumn: ValidFrom
+
+	column ValidTo
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: dab071d8-a7a0-5adc-b167-900b36bce68c
+		summarizeBy: none
+		sourceColumn: ValidTo
+
+	column IsCurrent
+		dataType: boolean
+		lineageTag: f7989b69-f2c2-5846-98f9-e1b59dbf18ad
+		summarizeBy: none
+		sourceColumn: IsCurrent
+
+	partition Company = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Company"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"StartDate", type date}, {"ValidFrom", type date}, {"ValidTo", type date}})
+				in
+				    Typed

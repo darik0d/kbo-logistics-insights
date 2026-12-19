@@ -1,0 +1,73 @@
+table LoadHistory
+	lineageTag: c16f8db1-679a-53c2-8f9d-08d5f8b43e50
+
+	column ExtractNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 6b15b9f3-4800-5768-a4a5-838a5bfcc0e0
+		summarizeBy: none
+		sourceColumn: ExtractNumber
+
+	column ExtractType
+		dataType: string
+		lineageTag: ed8cb4ec-d812-5b1c-941e-180a8e6ffde5
+		summarizeBy: none
+		sourceColumn: ExtractType
+
+	column SnapshotDate
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: f1bdc04f-e330-5856-93f1-9ede34fb97d0
+		summarizeBy: none
+		sourceColumn: SnapshotDate
+
+	column Status
+		dataType: string
+		lineageTag: 01ff49ee-55c5-5b9c-bdfc-458cac156dce
+		summarizeBy: none
+		sourceColumn: Status
+
+	column RowsStaged
+		dataType: int64
+		formatString: 0
+		lineageTag: 94596b20-6960-57e4-a138-59abe87f9df1
+		summarizeBy: none
+		sourceColumn: RowsStaged
+
+	column CompaniesNew
+		dataType: int64
+		formatString: 0
+		lineageTag: 2fff7bae-2159-52ef-9637-94e38f4b3252
+		summarizeBy: none
+		sourceColumn: CompaniesNew
+
+	column CompaniesChanged
+		dataType: int64
+		formatString: 0
+		lineageTag: 0557d4af-e544-5015-8c29-222b5343fb5b
+		summarizeBy: none
+		sourceColumn: CompaniesChanged
+
+	column CompaniesStopped
+		dataType: int64
+		formatString: 0
+		lineageTag: 524aa39d-d0dc-5b2c-844e-cd01ebaf1d39
+		summarizeBy: none
+		sourceColumn: CompaniesStopped
+
+	column Seconds
+		dataType: int64
+		formatString: 0
+		lineageTag: 3686ab02-c67a-5e73-b885-4704a7c38799
+		summarizeBy: none
+		sourceColumn: Seconds
+
+	partition LoadHistory = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="LoadHistory"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"SnapshotDate", type date}})
+				in
+				    Typed

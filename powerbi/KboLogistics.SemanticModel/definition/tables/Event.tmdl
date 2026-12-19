@@ -1,0 +1,55 @@
+table Event
+	lineageTag: f5e81c1c-bf2b-59fe-bedf-b26e4801eb27
+
+	column DateKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c020001e-9573-517e-9603-e2e7e6b5ac43
+		summarizeBy: none
+		sourceColumn: DateKey
+
+	column SectorKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 339e9057-b1bc-5b3d-98c5-274c6e8a1cc2
+		summarizeBy: none
+		sourceColumn: SectorKey
+
+	column MunicipalityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3d959392-0310-5185-98c4-6d4190a63f3c
+		summarizeBy: none
+		sourceColumn: MunicipalityKey
+
+	column EventType
+		dataType: string
+		lineageTag: 9830ba5e-7c76-5641-8259-8ff2869560e2
+		summarizeBy: none
+		sourceColumn: EventType
+
+	column IsSoleTrader
+		dataType: boolean
+		lineageTag: 860a9694-2256-5adb-805a-36aaac53c709
+		summarizeBy: none
+		sourceColumn: IsSoleTrader
+
+	column Companies
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a61b3234-7613-5f17-8e7d-fb66fecb04bb
+		summarizeBy: none
+		sourceColumn: Companies
+
+	partition Event = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Event"]}[Data]
+				in
+				    Data

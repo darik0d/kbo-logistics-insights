@@ -1,0 +1,4 @@
+role Antwerp
+	modelPermission: read
+
+	tablePermission Municipality = Municipality[PortArea] = "Antwerp"

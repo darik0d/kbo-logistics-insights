@@ -1,0 +1,69 @@
+table DailyCount
+	lineageTag: 15b7501a-1845-5e0c-b086-6b3afac9e0db
+
+	measure 'Active companies' = CALCULATE(SUM(DailyCount[ActiveCompanies]), LASTNONBLANK('Date'[Date], CALCULATE(SUM(DailyCount[ActiveCompanies]))))
+		formatString: #,0
+		lineageTag: 0c8fd421-1190-5a59-aae8-adbcebf757be
+
+	measure 'Started since 2015' = CALCULATE(SUM(Event[Companies]), Event[EventType] = "Started")
+		formatString: #,0
+		lineageTag: 7d44fa35-9295-5ff0-b566-2eba69ad61f8
+
+	measure Stopped = CALCULATE(SUM(Event[Companies]), Event[EventType] = "Stopped") + 0
+		formatString: #,0
+		lineageTag: ac955acd-c0ef-55af-9829-820a1fdb5ee3
+
+	measure Events = SUM(Event[Companies])
+		formatString: #,0
+		lineageTag: df66ea77-7025-5986-9462-05b0a86231f8
+
+	measure 'Share near the ports' = DIVIDE(CALCULATE([Active companies], Municipality[PortArea] IN {"Antwerp", "Ghent"}), [Active companies])
+		formatString: 0.0%
+		lineageTag: 68a6ec3f-d03f-54b6-8f0d-f2e598bd619d
+
+	column DateKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3838203a-82ab-552c-8776-215d3a874687
+		summarizeBy: none
+		sourceColumn: DateKey
+
+	column SectorKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7e5e40b1-2f44-5e8c-b118-3b1dca020f58
+		summarizeBy: none
+		sourceColumn: SectorKey
+
+	column MunicipalityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8a0d934a-8875-55ee-ad50-0febbc54ab1b
+		summarizeBy: none
+		sourceColumn: MunicipalityKey
+
+	column IsSoleTrader
+		dataType: boolean
+		lineageTag: be11bcf7-aa23-5d2e-a270-4fd47389efb5
+		summarizeBy: none
+		sourceColumn: IsSoleTrader
+
+	column ActiveCompanies
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6707b072-863a-5bef-85e2-ec760abcc922
+		summarizeBy: none
+		sourceColumn: ActiveCompanies
+
+	partition DailyCount = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="DailyCount"]}[Data]
+				in
+				    Data

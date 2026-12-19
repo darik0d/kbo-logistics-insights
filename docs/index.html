@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KBO Logistics Insights</title><meta name="description" content="Belgian logistics companies, followed day by day with SSIS, SQL Server and Power BI.">
+<style>
+:root{--ink:#161616;--soft:#555;--line:#ddd;--green:#0B7F3A}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#fff;font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:48px 20px 80px}h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:0 0 12px}h2{font-size:25px;margin:56px 0 8px}p{max-width:68ch;margin:8px 0}
+.soft{color:var(--soft)}a{color:var(--green)}img{display:block;max-width:100%;height:auto;border:1px solid var(--line);margin:18px 0 6px}figure{margin:0}figcaption{color:var(--soft);font-size:15px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20px;border-block:1px solid var(--line);padding:22px 0;margin:32px 0}dt{color:var(--soft);font-size:15px}dd{margin:0;font-size:27px;font-weight:600}
+</style></head><body><main>
+<h1>KBO Logistics Insights</h1>
+<p>Which logistics companies start, stop and move in Belgium, and how many are near the ports of Antwerp and Ghent? This project answers that every day, from the public company register.</p>
+<p class="soft">A personal project by Daria Matviichuk, with SSIS, SQL Server, T-SQL and Power BI.</p>
+<dl><div><dt>Companies followed</dt><dd>29,054</dd></div><div><dt>Daily update</dt><dd>10 seconds</dd></div><div><dt>Near the two ports</dt><dd>13.1%</dd></div><div><dt>Differences with KBO's own full file</dt><dd>0</dd></div></dl>
+<figure><img src="img/report-overview.png" alt="Power BI overview page: 29,054 active companies, companies started per year, and counts by type and port area"><figcaption>Figures of 18 December 2026. KBO open data lists active companies only, so older years leave out companies that have stopped since.</figcaption></figure>
+<h2>Ghent and its port</h2><p>The Ghent area has 967 logistics companies. A user with the Ghent role sees only these, also in the totals.</p>
+<img src="img/report-ghent.png" alt="Power BI page for Ghent: 967 active companies by sector and by start year">
+<h2>What changed, day by day</h2><p>Every daily file is compared with the day before. The old version of a company is kept, so the history stays complete.</p>
+<img src="img/report-changes.png" alt="Chart of new, changed and stopped companies per day, with the load history below">
+<h2>How the data gets in</h2><p>An SSIS package takes each file in order, unzips it and loads it. Rows that can't be read go to a separate table, so one bad row never stops the load. SQL Server Agent starts it every night.</p>
+<img src="img/ssis-master.png" alt="SSIS master package: unzip, run the full or update package, move to archive">
+<img src="img/ssis-dataflow.png" alt="SSIS data flow: CSV file, filter on current activity codes, staging table, and a path for rejected rows">
+<h2>Is it right?</h2><p>Eight checks run after every load. The strongest test: after 19 daily updates, I loaded KBO's own full file on top. It gave 0 new, 0 changed and 0 stopped companies.</p>
+<h2>Privacy</h2><p>Sole traders often use their own name as company name. Their names and addresses are never stored outside the staging tables. They only count in the totals.</p>
+<p class="soft">Source: KBO/BCE open data, FPS Economy, Belgium.</p>
+</main></body></html>

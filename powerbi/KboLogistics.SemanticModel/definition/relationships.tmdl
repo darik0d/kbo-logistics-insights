@@ -1,0 +1,31 @@
+relationship e47daafc-5373-599a-9276-cd77ff42ca06
+	fromColumn: Event.DateKey
+	toColumn: Date.DateKey
+
+relationship 97011b3c-0def-5a55-9b8c-b89c7623db0c
+	fromColumn: Event.SectorKey
+	toColumn: Sector.SectorKey
+
+relationship 27d64d70-5866-5bb5-94dd-ad574466d9cf
+	fromColumn: Event.MunicipalityKey
+	toColumn: Municipality.MunicipalityKey
+
+relationship 941845d5-4649-5434-a636-bde41f46e771
+	fromColumn: DailyCount.DateKey
+	toColumn: Date.DateKey
+
+relationship 9023f88f-2c0a-5d80-9a8f-4d96f1b1fd1f
+	fromColumn: DailyCount.SectorKey
+	toColumn: Sector.SectorKey
+
+relationship 65bfce3a-903e-5b6c-9ffd-fd2ca86aa218
+	fromColumn: DailyCount.MunicipalityKey
+	toColumn: Municipality.MunicipalityKey
+
+relationship 032bd3f1-810f-57d9-bc8d-505463c385a0
+	fromColumn: Company.SectorKey
+	toColumn: Sector.SectorKey
+
+relationship 28debf4b-98dd-5cd8-9949-6ce7dcf290c5
+	fromColumn: Company.MunicipalityKey
+	toColumn: Municipality.MunicipalityKey

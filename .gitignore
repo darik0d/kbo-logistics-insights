@@ -1,0 +1,12 @@
+data/
+ssis/packages/*.ispac
+*.pbicache
+.pbi/
+local/
+ssis/deploy.ps1
+sql/05_run_package.sql
+.vs/
+*.user
+bin/
+obj/
+__pycache__/

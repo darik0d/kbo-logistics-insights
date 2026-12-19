@@ -1,0 +1,64 @@
+table Date
+	lineageTag: dfeb3f0b-dd9e-5b2e-9585-e52e95146cae
+	dataCategory: Time
+
+	column DateKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 34f6012b-97d3-5ea8-b5e3-e82f39dc3446
+		summarizeBy: none
+		sourceColumn: DateKey
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 589be8b5-8143-5444-a5df-66864f25376a
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 025b420c-4520-5d9e-91c5-c206a6617fdb
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: d932afa3-74f8-52e3-b198-02f2cd666fe9
+		summarizeBy: none
+		sourceColumn: Quarter
+
+	column Month
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2defeb6e-936d-5e9b-8cf7-b4355e5e6b10
+		summarizeBy: none
+		sourceColumn: Month
+
+	column MonthName
+		dataType: string
+		lineageTag: 977cdb4b-bae4-56fc-b615-1cec78415dfa
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: Month
+
+	column YearMonth
+		dataType: string
+		lineageTag: 45f007a6-897d-50da-9237-97a119c73a20
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Date"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"Date", type date}})
+				in
+				    Typed

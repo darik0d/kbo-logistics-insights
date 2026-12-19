@@ -1,0 +1,45 @@
+table Quality
+	lineageTag: 3dfc1353-cdd8-517e-93b0-d62415af176a
+
+	column SnapshotDate
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: d206b05b-f71f-5ac2-9813-c5004b9259ba
+		summarizeBy: none
+		sourceColumn: SnapshotDate
+
+	column CheckName
+		dataType: string
+		lineageTag: 6e3af889-7fc8-5f1c-bf3e-38f941a273a0
+		summarizeBy: none
+		sourceColumn: CheckName
+
+	column Severity
+		dataType: string
+		lineageTag: e819e0fb-3ed7-5ae3-950c-252d582c27e9
+		summarizeBy: none
+		sourceColumn: Severity
+
+	column RowsFailed
+		dataType: int64
+		formatString: 0
+		lineageTag: 17b7f2ce-7703-5a9e-a50f-52cc57af3dca
+		summarizeBy: none
+		sourceColumn: RowsFailed
+
+	column RowsChecked
+		dataType: int64
+		formatString: 0
+		lineageTag: f73b0951-0169-5b1b-8130-06d623406d16
+		summarizeBy: none
+		sourceColumn: RowsChecked
+
+	partition Quality = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Quality"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"SnapshotDate", type date}})
+				in
+				    Typed

@@ -1,0 +1,43 @@
+table Municipality
+	lineageTag: dee969fd-c649-50b9-b494-1529bbb7eff5
+
+	column MunicipalityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e375ede9-57a7-5d36-ac68-c1c61825af18
+		summarizeBy: none
+		sourceColumn: MunicipalityKey
+
+	column Zipcode
+		dataType: string
+		lineageTag: c9ef3b40-6db4-5f10-9040-b8302ea51796
+		summarizeBy: none
+		sourceColumn: Zipcode
+
+	column Municipality
+		dataType: string
+		lineageTag: 8157f382-0e77-51c6-8221-f257a1b2a4ea
+		summarizeBy: none
+		sourceColumn: Municipality
+
+	column Province
+		dataType: string
+		lineageTag: c057d1a7-6f54-5952-b107-53fd2305839d
+		summarizeBy: none
+		sourceColumn: Province
+
+	column PortArea
+		dataType: string
+		lineageTag: 2bca6321-2f56-5000-8887-3c2890406fb7
+		summarizeBy: none
+		sourceColumn: PortArea
+
+	partition Municipality = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("localhost", "KboLogistics"),
+				    Data = Source{[Schema="rpt",Item="Municipality"]}[Data]
+				in
+				    Data

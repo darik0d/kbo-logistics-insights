@@ -1,0 +1,248 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/19/2026 12:45:52 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="BUILD"
+  DTS:CreatorName="Daria Matviichuk"
+  DTS:Description="Takes every zip in data\incoming in order, unzips it, loads it and moves it to data\archive."
+  DTS:DTSID="{01A70BC5-FD79-4844-91F3-184D473699B8}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.1000.6"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Master"
+  DTS:ProtectionLevel="0"
+  DTS:VersionGUID="{1B103638-274F-4F11-B4C8-9A4AD00FFE55}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[KboLogistics]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{094D8432-97FC-4A5C-A3B4-5CCA793D3DAF}"
+      DTS:ObjectName="KboLogistics">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=KboLogistics;Provider=MSOLEDBSQL;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:PackageParameters>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:Description="Folder with incoming, work and archive"
+      DTS:DTSID="{EA8A659D-C7D0-40B9-A8EF-FDFEC68D2711}"
+      DTS:ObjectName="DataFolder">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">D:\application-projects\kbo-logistics-insights\data</DTS:Property>
+    </DTS:PackageParameter>
+  </DTS:PackageParameters>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{CFAFF793-96F3-4A1F-9A38-29E5E2743E74}"
+      DTS:EvaluateAsExpression="True"
+      DTS:Expression="@[$Package::DataFolder] + &quot;\\work&quot;"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="WorkFolder">
+      <DTS:VariableValue
+        DTS:DataType="8">D:\application-projects\kbo-logistics-insights\data\work</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{FAE175A3-BF08-45E3-9507-81B172123559}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ZipFile">
+      <DTS:VariableValue
+        DTS:DataType="8"
+        xml:space="preserve"></DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\For each zip, oldest first"
+      DTS:CreationName="STOCK:FOREACHLOOP"
+      DTS:DTSID="{147FEB9E-A6C1-49D0-A9DC-30DD7E33CF24}"
+      DTS:ExecutableType="STOCK:FOREACHLOOP"
+      DTS:LocaleID="1033"
+      DTS:ObjectName="For each zip, oldest first">
+      <DTS:ForEachEnumerator
+        DTS:CreationName="Microsoft.ForEachFileEnumerator"
+        DTS:DTSID="{A31ABFF2-117E-4F3A-BA02-9840A0A3FC72}"
+        DTS:ObjectName="{A31ABFF2-117E-4F3A-BA02-9840A0A3FC72}">
+        <DTS:PropertyExpression
+          DTS:Name="Directory">@[$Package::DataFolder] + "\\incoming"</DTS:PropertyExpression>
+        <DTS:ObjectData>
+          <ForEachFileEnumeratorProperties>
+            <FEFEProperty
+              Folder="D:\application-projects\kbo-logistics-insights\data\incoming" />
+            <FEFEProperty
+              FileSpec="KboOpenData_*.zip" />
+            <FEFEProperty
+              FileNameRetrievalType="0" />
+            <FEFEProperty
+              Recurse="0" />
+          </ForEachFileEnumeratorProperties>
+        </DTS:ObjectData>
+      </DTS:ForEachEnumerator>
+      <DTS:Variables />
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package\For each zip, oldest first\Make sure the work folder exists"
+          DTS:CreationName="Microsoft.ExecuteProcess"
+          DTS:DTSID="{9E24A853-B859-45C2-A144-97BEE7EFB935}"
+          DTS:ExecutableType="Microsoft.ExecuteProcess"
+          DTS:LocaleID="1033"
+          DTS:ObjectName="Make sure the work folder exists"
+          DTS:TaskContact="Execute Process Task;Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:PropertyExpression
+            DTS:Name="Arguments">"/c if not exist \"" + @[User::WorkFolder] + "\" mkdir \"" + @[User::WorkFolder] + "\""</DTS:PropertyExpression>
+          <DTS:ObjectData>
+            <ExecuteProcessData
+              Executable="cmd.exe"
+              Arguments="/c if not exist &quot;D:\application-projects\kbo-logistics-insights\data\work&quot; mkdir &quot;D:\application-projects\kbo-logistics-insights\data\work&quot;"
+              WindowStyle="Hidden" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\For each zip, oldest first\Move to archive"
+          DTS:CreationName="Microsoft.ExecuteProcess"
+          DTS:DTSID="{F46115AF-CFA4-42CF-A713-5DE231B02B08}"
+          DTS:ExecutableType="Microsoft.ExecuteProcess"
+          DTS:LocaleID="1033"
+          DTS:ObjectName="Move to archive"
+          DTS:TaskContact="Execute Process Task;Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:PropertyExpression
+            DTS:Name="Arguments">"/c move /y \"" + @[User::ZipFile] + "\" \"" + @[$Package::DataFolder] + "\\archive\""</DTS:PropertyExpression>
+          <DTS:ObjectData>
+            <ExecuteProcessData
+              Executable="cmd.exe"
+              Arguments="/c move /y &quot;&quot; &quot;D:\application-projects\kbo-logistics-insights\data\archive&quot;"
+              WindowStyle="Hidden" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\For each zip, oldest first\Run LoadFull"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:DTSID="{4B438D0A-0CA4-413B-9416-BC2DC280DE54}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="1033"
+          DTS:ObjectName="Run LoadFull"
+          DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>LoadFull.dtsx</PackageName>
+              <ParameterAssignment>
+                <ParameterName>ExtractFolder</ParameterName>
+                <BindedVariableOrParameterName>User::WorkFolder</BindedVariableOrParameterName>
+              </ParameterAssignment>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\For each zip, oldest first\Run LoadUpdate"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:DTSID="{5D4BFF02-845A-4913-BFCF-FA7A363C8C15}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="1033"
+          DTS:ObjectName="Run LoadUpdate"
+          DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>LoadUpdate.dtsx</PackageName>
+              <ParameterAssignment>
+                <ParameterName>ExtractFolder</ParameterName>
+                <BindedVariableOrParameterName>User::WorkFolder</BindedVariableOrParameterName>
+              </ParameterAssignment>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\For each zip, oldest first\Unzip"
+          DTS:CreationName="Microsoft.ExecuteProcess"
+          DTS:DTSID="{AACA02FE-FA17-4EF0-BBD6-1227AAF67677}"
+          DTS:ExecutableType="Microsoft.ExecuteProcess"
+          DTS:LocaleID="1033"
+          DTS:ObjectName="Unzip"
+          DTS:TaskContact="Execute Process Task;Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:PropertyExpression
+            DTS:Name="Arguments">"-xf \"" + @[User::ZipFile] + "\" -C \"" + @[User::WorkFolder] + "\""</DTS:PropertyExpression>
+          <DTS:ObjectData>
+            <ExecuteProcessData
+              Executable="C:\Windows\System32\tar.exe"
+              Arguments="-xf &quot;&quot; -C &quot;D:\application-projects\kbo-logistics-insights\data\work&quot;"
+              WindowStyle="Hidden" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\For each zip, oldest first.PrecedenceConstraints[{0953C68C-8A68-4B42-9CAF-E3DC49C59AD5\}]"
+          DTS:CreationName=""
+          DTS:DTSID="{0953C68C-8A68-4B42-9CAF-E3DC49C59AD5}"
+          DTS:From="Package\For each zip, oldest first\Run LoadFull"
+          DTS:ObjectName="{0953C68C-8A68-4B42-9CAF-E3DC49C59AD5}"
+          DTS:To="Package\For each zip, oldest first\Move to archive" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\For each zip, oldest first.PrecedenceConstraints[{83095148-25B5-4A35-A1DC-F45E4984660D\}]"
+          DTS:CreationName=""
+          DTS:DTSID="{83095148-25B5-4A35-A1DC-F45E4984660D}"
+          DTS:From="Package\For each zip, oldest first\Run LoadUpdate"
+          DTS:ObjectName="{83095148-25B5-4A35-A1DC-F45E4984660D}"
+          DTS:To="Package\For each zip, oldest first\Move to archive" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\For each zip, oldest first.PrecedenceConstraints[{A9BB0DB2-4D7A-4953-98D9-0B5511186B76\}]"
+          DTS:CreationName=""
+          DTS:DTSID="{A9BB0DB2-4D7A-4953-98D9-0B5511186B76}"
+          DTS:EvalOp="3"
+          DTS:Expression="FINDSTRING(@[User::ZipFile],&quot;_Update&quot;,1) &gt; 0"
+          DTS:From="Package\For each zip, oldest first\Unzip"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="{A9BB0DB2-4D7A-4953-98D9-0B5511186B76}"
+          DTS:To="Package\For each zip, oldest first\Run LoadUpdate" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\For each zip, oldest first.PrecedenceConstraints[{C189002F-D6C3-4BB1-B6DF-45BB3A5745C7\}]"
+          DTS:CreationName=""
+          DTS:DTSID="{C189002F-D6C3-4BB1-B6DF-45BB3A5745C7}"
+          DTS:From="Package\For each zip, oldest first\Make sure the work folder exists"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="{C189002F-D6C3-4BB1-B6DF-45BB3A5745C7}"
+          DTS:To="Package\For each zip, oldest first\Unzip" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\For each zip, oldest first.PrecedenceConstraints[{CAE52876-E281-4A5C-96C5-6E768D7AC554\}]"
+          DTS:CreationName=""
+          DTS:DTSID="{CAE52876-E281-4A5C-96C5-6E768D7AC554}"
+          DTS:EvalOp="3"
+          DTS:Expression="FINDSTRING(@[User::ZipFile],&quot;_Full&quot;,1) &gt; 0"
+          DTS:From="Package\For each zip, oldest first\Unzip"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="{CAE52876-E281-4A5C-96C5-6E768D7AC554}"
+          DTS:To="Package\For each zip, oldest first\Run LoadFull" />
+      </DTS:PrecedenceConstraints>
+      <DTS:ForEachVariableMappings>
+        <DTS:ForEachVariableMapping
+          DTS:CreationName=""
+          DTS:DTSID="{AF6BC64E-946E-4499-A048-C4A1ECAC22E8}"
+          DTS:ObjectName="{AF6BC64E-946E-4499-A048-C4A1ECAC22E8}"
+          DTS:ValueIndex="0"
+          DTS:VariableName="User::ZipFile" />
+      </DTS:ForEachVariableMappings>
+    </DTS:Executable>
+  </DTS:Executables>
+</DTS:Executable>

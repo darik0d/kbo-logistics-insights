@@ -1,0 +1,95 @@
+"""Writes the Power BI project (PBIP: TMDL model + PBIR report) as text files, so every change shows up in git. Run: python powerbi/build_report.py"""
+import json, pathlib, uuid
+ROOT = pathlib.Path(__file__).resolve().parent; NAME = "KboLogistics"
+SM = ROOT / f"{NAME}.SemanticModel"; RP = ROOT / f"{NAME}.Report"; BASE = "https://developer.microsoft.com/json-schemas/fabric"
+def tag(s): return str(uuid.uuid5(uuid.NAMESPACE_URL, "kbo/" + s))
+def put(p, t): p.parent.mkdir(parents=True, exist_ok=True); p.write_text(t if isinstance(t, str) else json.dumps(t, indent=2, ensure_ascii=False), "utf8", newline="\n")
+q = lambda s: s if s.isalnum() else f"'{s}'"
+# ---------- model: table -> (view, {column: type}, hidden columns)
+T = {
+ "Date": ("Date", {"DateKey": "int64", "Date": "dateTime", "Year": "int64", "Quarter": "int64", "Month": "int64", "MonthName": "string", "YearMonth": "string"}, ["DateKey", "Month"]),
+ "Sector": ("Sector", {"SectorKey": "int64", "NaceCode": "string", "Sector": "string", "Division": "string"}, ["SectorKey"]),
+ "Municipality": ("Municipality", {"MunicipalityKey": "int64", "Zipcode": "string", "Municipality": "string", "Province": "string", "PortArea": "string"}, ["MunicipalityKey"]),
+ "Company": ("Company", {"CompanyKey": "int64", "EnterpriseNumber": "string", "CompanyName": "string", "JuridicalForm": "string", "StartDate": "dateTime", "SectorKey": "int64", "MunicipalityKey": "int64", "ValidFrom": "dateTime", "ValidTo": "dateTime", "IsCurrent": "boolean"}, ["CompanyKey", "SectorKey", "MunicipalityKey"]),
+ "Event": ("Event", {"DateKey": "int64", "SectorKey": "int64", "MunicipalityKey": "int64", "EventType": "string", "IsSoleTrader": "boolean", "Companies": "int64"}, ["DateKey", "SectorKey", "MunicipalityKey", "Companies"]),
+ "DailyCount": ("DailyCount", {"DateKey": "int64", "SectorKey": "int64", "MunicipalityKey": "int64", "IsSoleTrader": "boolean", "ActiveCompanies": "int64"}, ["DateKey", "SectorKey", "MunicipalityKey", "ActiveCompanies"]),
+ "Quality": ("Quality", {"SnapshotDate": "dateTime", "CheckName": "string", "Severity": "string", "RowsFailed": "int64", "RowsChecked": "int64"}, []),
+ "LoadHistory": ("LoadHistory", {"ExtractNumber": "int64", "ExtractType": "string", "SnapshotDate": "dateTime", "Status": "string", "RowsStaged": "int64", "CompaniesNew": "int64", "CompaniesChanged": "int64", "CompaniesStopped": "int64", "Seconds": "int64"}, []),
+}
+M = [("Active companies", "CALCULATE(SUM(DailyCount[ActiveCompanies]), LASTNONBLANK('Date'[Date], CALCULATE(SUM(DailyCount[ActiveCompanies]))))", "#,0"),
+     ("Started since 2015", "CALCULATE(SUM(Event[Companies]), Event[EventType] = \"Started\")", "#,0"),
+     ("Stopped", "CALCULATE(SUM(Event[Companies]), Event[EventType] = \"Stopped\") + 0", "#,0"),
+     ("Events", "SUM(Event[Companies])", "#,0"),
+     ("Share near the ports", "DIVIDE(CALCULATE([Active companies], Municipality[PortArea] IN {\"Antwerp\", \"Ghent\"}), [Active companies])", "0.0%")]
+def table(name, view, cols, hidden):
+    o = [f"table {q(name)}", f"\tlineageTag: {tag(name)}", ""]
+    if name == "DailyCount":
+        for m, dax, fmt in M: o += [f"\tmeasure {q(m)} = {dax}", f"\t\tformatString: {fmt}", f"\t\tlineageTag: {tag('m' + m)}", ""]
+    for c, t in cols.items():
+        o += [f"\tcolumn {c}", f"\t\tdataType: {t}"] + (["\t\tisHidden"] if c in hidden else []) + (["\t\tisKey"] if name == "Date" and c == "Date" else [])
+        if t == "dateTime": o.append("\t\tformatString: dd/mm/yyyy")
+        if t == "int64": o.append("\t\tformatString: 0")
+        o += [f"\t\tlineageTag: {tag(name + c)}", f"\t\tsummarizeBy: none", f"\t\tsourceColumn: {c}"] + (["\t\tsortByColumn: Month"] if c == "MonthName" else []) + [""]
+    o += [f"\tpartition {q(name)} = m", "\t\tmode: import", "\t\tsource =", "\t\t\t\tlet", "\t\t\t\t    Source = Sql.Database(\"localhost\", \"KboLogistics\"),", f"\t\t\t\t    Data = Source{{[Schema=\"rpt\",Item=\"{view}\"]}}[Data]" + ("," if any(t == "dateTime" for t in cols.values()) else "")]
+    dates = [c for c, t in cols.items() if t == "dateTime"]
+    if dates: o += ["\t\t\t\t    Typed = Table.TransformColumnTypes(Data, {" + ", ".join(f'{{"{c}", type date}}' for c in dates) + "})"]
+    o += ["\t\t\t\tin", "\t\t\t\t    " + ("Typed" if dates else "Data"), ""]
+    if name == "Date": o.insert(2, "\tdataCategory: Time")
+    return "\n".join(o)
+put(SM / "definition.pbism", {"version": "4.2", "settings": {}})
+put(SM / "definition/database.tmdl", "database\n\tcompatibilityLevel: 1600\n")
+put(SM / "definition/model.tmdl", "model Model\n\tculture: en-US\n\tdefaultPowerBIDataSourceVersion: powerBI_V3\n\tsourceQueryCulture: en-US\n\nannotation __PBI_TimeIntelligenceEnabled = 0\n\n" + "\n".join(f"ref table {q(t)}" for t in T) + "\n\nref role Ghent\nref role Antwerp\n")
+for n, (v, c, h) in T.items(): put(SM / f"definition/tables/{n}.tmdl", table(n, v, c, h))
+rel = []
+for f in ("Event", "DailyCount", "Company"):
+    for k, d in (("DateKey", "Date"), ("SectorKey", "Sector"), ("MunicipalityKey", "Municipality")):
+        if k in T[f][1]: rel += [f"relationship {tag(f + d)}", f"\tfromColumn: {f}.{k}", f"\ttoColumn: {q(d)}.{k}", ""]
+put(SM / "definition/relationships.tmdl", "\n".join(rel))
+# Row-level security: a user in role Ghent sees only the Ghent port area, also in the totals
+for r in ("Ghent", "Antwerp"): put(SM / f"definition/roles/{r}.tmdl", f"role {r}\n\tmodelPermission: read\n\n\ttablePermission Municipality = Municipality[PortArea] = \"{r}\"\n")
+# ---------- report
+def col(t, c): return {"field": {"Column": {"Expression": {"SourceRef": {"Entity": t}}, "Property": c}}, "queryRef": f"{t}.{c}", "nativeQueryRef": c}
+def mea(m): return {"field": {"Measure": {"Expression": {"SourceRef": {"Entity": "DailyCount"}}, "Property": m}}, "queryRef": f"DailyCount.{m}", "nativeQueryRef": m}
+lit = lambda v: {"expr": {"Literal": {"Value": v}}}
+def title(t): return {"title": [{"properties": {"show": lit("true"), "text": lit("'" + t.replace("'", "''") + "'"), "fontSize": lit("12D"), "bold": lit("true"), "fontColor": {"solid": {"color": lit("'#161616'")}}}}]}
+GREEN = {"solid": {"color": lit("'#0B7F3A'")}}
+def visual(kind, box, heading, roles, sort=None, filt=None, objects=None):
+    v = {"$schema": f"{BASE}/item/report/definition/visualContainer/2.0.0/schema.json", "name": "", "position": dict(zip("xyzhw", (box[0], box[1], 0, box[3], box[2]))), "visual": {"visualType": kind}}
+    v["position"] = {"x": box[0], "y": box[1], "z": 0, "width": box[2], "height": box[3], "tabOrder": 0}
+    if roles:
+        v["visual"]["query"] = {"queryState": {r: {"projections": p} for r, p in roles.items()}}
+        if sort: v["visual"]["query"]["sortDefinition"] = {"sort": [{"field": sort[0]["field"], "direction": sort[1]}], "isDefaultSort": False}
+    v["visual"]["objects"] = objects or ({"dataPoint": [{"properties": {"fill": GREEN}}]} if kind in ("clusteredColumnChart", "clusteredBarChart") else {"labels": [{"properties": {"labelDisplayUnits": lit("1D")}}]} if kind == "card" else {})
+    v["visual"]["visualContainerObjects"] = title(heading) if heading else {}
+    v["visual"]["drillFilterOtherVisuals"] = True
+    if filt: v["filterConfig"] = {"filters": filt}
+    return v
+def text(box, s, size="20pt", bold=True, color="#0B7F3A"):
+    v = visual("textbox", box, None, None); v["visual"]["objects"] = {"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": s, "textStyle": {"fontSize": size, "color": color, **({"fontWeight": "bold"} if bold else {})}}]}]}}]}; return v
+def where(t, c, vals, name): # fixed filter: column in values
+    return {"name": name, "field": col(t, c)["field"], "type": "Categorical", "filter": {"Version": 2, "From": [{"Name": "x", "Entity": t, "Type": 0}], "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "x"}}, "Property": c}}], "Values": [[{"Literal": {"Value": v}}] for v in vals]}}}]}}
+years = [f"{y}L" for y in range(2015, 2027)]
+def cards(xs): return [visual("card", (40 + i * 310, 100, 290, 110), None, {"Values": [mea(m)]}) for i, m in enumerate(xs)]
+bar = lambda box, h, cat, m="Active companies": visual("clusteredBarChart", box, h, {"Category": [cat], "Y": [mea(m)]}, (mea(m), "Descending"))
+tbl = lambda box, h, fields, sort=None, filt=None: visual("tableEx", box, h, {"Values": fields}, sort, filt)
+NOTE = "KBO open data lists active companies only, so older years leave out companies that have stopped since."
+PAGES = [
+ ("overview", "Overview", None, [text((40, 20, 1200, 50), "Transport and logistics companies in Belgium"), *cards(["Active companies", "Share near the ports", "Started since 2015", "Stopped"]),
+   visual("clusteredColumnChart", (40, 230, 600, 400), "Companies started per year (still active today)", {"Category": [col("Date", "Year")], "Y": [mea("Started since 2015")]}, (col("Date", "Year"), "Ascending"), [where("Date", "Year", years, "y1")]),
+   bar((660, 230, 580, 190), "Active companies by type", col("Sector", "Division")), bar((660, 440, 580, 190), "Active companies by port area", col("Municipality", "PortArea")), text((40, 645, 1200, 40), NOTE, "10pt", False, "#555555")]),
+ ("ghent", "Ghent", [where("Municipality", "PortArea", ["'Ghent'"], "g1")], [text((40, 20, 1200, 50), "Ghent and its port"), *cards(["Active companies", "Started since 2015", "Stopped"]),
+   bar((40, 230, 590, 260), "Active companies by sector", col("Sector", "Sector")), visual("clusteredColumnChart", (650, 230, 590, 260), "Companies started per year (still active today)", {"Category": [col("Date", "Year")], "Y": [mea("Started since 2015")]}, (col("Date", "Year"), "Ascending")),
+   tbl((40, 505, 1200, 185), "Newest companies (legal entities only)", [col("Company", c) for c in ("CompanyName", "JuridicalForm", "StartDate")] + [col("Municipality", "Municipality"), col("Sector", "Sector")], (col("Company", "StartDate"), "Descending"), [where("Company", "IsCurrent", ["true"], "c1")])]),
+ ("changes", "Daily changes", None, [text((40, 20, 1200, 50), "What changed, day by day"),
+   visual("columnChart", (40, 90, 1200, 280), "Changes per day", {"Category": [col("LoadHistory", "SnapshotDate")], "Y": [{"field": {"Aggregation": {"Expression": col("LoadHistory", c)["field"], "Function": 0}}, "queryRef": f"Sum(LoadHistory.{c})", "nativeQueryRef": c, "displayName": n} for c, n in (("CompaniesNew", "New"), ("CompaniesChanged", "Changed"), ("CompaniesStopped", "Stopped or left logistics"))]}, (col("LoadHistory", "SnapshotDate"), "Ascending"), [where("LoadHistory", "ExtractType", ["'update'"], "u1")]),
+   tbl((40, 390, 1200, 300), "Load history", [col("LoadHistory", c) for c in T["LoadHistory"][1]], (col("LoadHistory", "SnapshotDate"), "Descending"))]),
+ ("quality", "Data quality", None, [text((40, 20, 1200, 50), "Data quality checks per load"), tbl((40, 90, 1200, 600), None, [col("Quality", c) for c in T["Quality"][1]], (col("Quality", "SnapshotDate"), "Descending"))])]
+put(ROOT / f"{NAME}.pbip", {"$schema": f"{BASE}/pbip/pbipProperties/1.0.0/schema.json", "version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}], "settings": {"enableAutoRecovery": True}})
+put(RP / "definition.pbir", {"$schema": f"{BASE}/item/report/definitionProperties/2.0.0/schema.json", "version": "4.0", "datasetReference": {"byPath": {"path": f"../{NAME}.SemanticModel"}}})
+put(RP / "definition/version.json", {"$schema": f"{BASE}/item/report/definition/versionMetadata/1.0.0/schema.json", "version": "2.0.0"})
+put(RP / "definition/report.json", {"$schema": f"{BASE}/item/report/definition/report/2.0.0/schema.json", "themeCollection": {}})
+put(RP / "definition/pages/pages.json", {"$schema": f"{BASE}/item/report/definition/pagesMetadata/1.0.0/schema.json", "pageOrder": [p[0] for p in PAGES], "activePageName": "overview"})
+for pid, name, filt, vis in PAGES:
+    put(RP / f"definition/pages/{pid}/page.json", {"$schema": f"{BASE}/item/report/definition/page/2.0.0/schema.json", "name": pid, "displayName": name, "displayOption": "FitToPage", "height": 720, "width": 1280, **({"filterConfig": {"filters": filt}} if filt else {})})
+    for i, v in enumerate(vis): v["name"] = f"{pid}{i:02d}"; v["position"]["tabOrder"] = i; put(RP / f"definition/pages/{pid}/visuals/{v['name']}/visual.json", v)
+print("written", sum(1 for _ in ROOT.rglob("*.json")), "json,", sum(1 for _ in ROOT.rglob("*.tmdl")), "tmdl")

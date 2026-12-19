@@ -1,0 +1,4 @@
+role Ghent
+	modelPermission: read
+
+	tablePermission Municipality = Municipality[PortArea] = "Ghent"
